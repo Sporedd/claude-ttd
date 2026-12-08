@@ -89,7 +89,7 @@ The MCP server reads these environment variables:
 
 ## Known limits
 
-- The GameScript handles one request at a time. A long build by one team, such as a route whose path search takes a minute, makes the other teams wait.
+- The GameScript builds for one team at a time. While a long route is planned, read-only tools for other teams still answer at once, but their builds wait.
 - There is no limit on how often a team may call tools.
 
 ## Licence

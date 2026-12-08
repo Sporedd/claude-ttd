@@ -62,3 +62,9 @@ function RequireCompany(args) {
 	}
 	return company;
 }
+
+/* Sleeps in the middle of a long command and answers the reads that arrived meanwhile. */
+function Yield(ticks) {
+	GSController.Sleep(ticks);
+	::BRIDGE.ServeReads();
+}

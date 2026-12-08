@@ -18,7 +18,7 @@ function FindRoadPath(from, to) {
 		local path = pathfinder.FindPath(PATHFINDER_STEP);
 		if (path == null) Fail("no_path", "No road route exists between " + PointText(from) + " and " + PointText(to));
 		if (path != false) return PathTiles(path);
-		GSController.Sleep(1);
+		Yield(1);
 	}
 	Fail("path_search_too_long", "Gave up searching a road route between " + PointText(from) + " and " + PointText(to) + ". Pick places closer together");
 }
@@ -41,7 +41,7 @@ function Attempt(what, tile, action) {
 		local error = GSError.GetLastError();
 		if (error == GSError.ERR_ALREADY_BUILT) return;
 		if (error != GSError.ERR_VEHICLE_IN_THE_WAY) break;
-		GSController.Sleep(BLOCKED_WAIT_TICKS);
+		Yield(BLOCKED_WAIT_TICKS);
 	}
 	Fail("build_failed", "Could not build " + what + " at " + PointText(tile) + ": " + GSError.GetLastErrorString());
 }

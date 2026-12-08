@@ -79,6 +79,6 @@ A bus line by hand, for example:
 
 ## Tips
 
-- The game script serves one team at a time. A high-level route can take a while to plan, and other teams wait meanwhile.
+- The game builds for one team at a time. While another team's high-level route is being planned, reading tools still answer at once, but your builds wait for it.
 - `list_industries` shows how much of each cargo is already transported. A busy industry has less left for you.
 - Running out of cash does not stop the clock. Check `get_company` before large builds.

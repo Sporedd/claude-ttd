@@ -21,12 +21,16 @@ function EndMatchWhenDue(state) {
 	GSGame.Pause();
 }
 
-function IsAllowedAfterMatch(command) {
+function IsReadOnly(command) {
 	local read_only = {
 		ping = true, get_company = true, list_companies = true, match_status = true, list_towns = true,
-		list_industries = true, list_routes = true, inspect_area = true, list_engines = true, list_vehicles = true, set_end_year = true,
+		list_industries = true, list_routes = true, inspect_area = true, list_engines = true, list_vehicles = true,
 	};
 	return command in read_only;
+}
+
+function IsAllowedAfterMatch(command) {
+	return IsReadOnly(command) || command == "set_end_year";
 }
 
 function MatchStatus(args, state) {

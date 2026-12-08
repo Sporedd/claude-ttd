@@ -53,7 +53,7 @@ function RailSite(industry, role, toward, cargo, length) {
 		foreach (axis in [GSRail.RAILTRACK_NE_SW, GSRail.RAILTRACK_NW_SE]) {
 			local layout = RailStationLayout(tile, axis, length, toward);
 			if (!ServesIndustry(layout, role, cargo, radius)) continue;
-			if (++tested % RAIL_SITE_TESTS_PER_TICK == 0) GSController.Sleep(1);
+			if (++tested % RAIL_SITE_TESTS_PER_TICK == 0) Yield(1);
 			if (CanBuildRailSite(layout)) return layout;
 		}
 	}
@@ -74,7 +74,7 @@ function FindRailPath(source, destination) {
 		local path = pathfinder.FindPath(PATHFINDER_STEP);
 		if (path == null) Fail("no_path", "No rail route exists between " + PointText(source.exit) + " and " + PointText(destination.exit));
 		if (path != false) return PathTiles(path);
-		GSController.Sleep(1);
+		Yield(1);
 	}
 	Fail("path_search_too_long", "Gave up searching a rail route between " + PointText(source.exit) + " and " + PointText(destination.exit) + ". Pick industries closer together");
 }

@@ -19,9 +19,11 @@ const SALE_CHECK_TICKS = 50;
 class ClaudeBridge extends GSController {
 	commands = null;
 	state = null;
+	queue = null;
 
 	constructor() {
 		this.state = { companies = {}, selling = [], resizing = [] };
+		this.queue = [];
 		this.commands = {
 			ping = Ping,
 			get_company = GetCompany,
@@ -79,13 +81,11 @@ function ClaudeBridge::Load(version, data) {
 
 function ClaudeBridge::Start() {
 	StartMatch(this.state);
+	::BRIDGE <- this;
 	local ticks_since_sale_check = 0;
 	while (true) {
-		while (GSEventController.IsEventWaiting()) {
-			local event = GSEventController.GetNextEvent();
-			if (event.GetEventType() != GSEvent.ET_ADMIN_PORT) continue;
-			this.Answer(GSEventAdminPort.Convert(event).GetObject());
-		}
+		this.ServeReads();
+		while (this.queue.len() > 0) this.Answer(this.queue.remove(0));
 		if (++ticks_since_sale_check >= SALE_CHECK_TICKS) {
 			ticks_since_sale_check = 0;
 			SellParkedVehicles(this.state);
@@ -93,6 +93,20 @@ function ClaudeBridge::Start() {
 			EndMatchWhenDue(this.state);
 		}
 		this.Sleep(1);
+	}
+}
+
+/* Answers read-only requests at once and queues the rest, so reads never wait behind a long build. */
+function ClaudeBridge::ServeReads() {
+	while (GSEventController.IsEventWaiting()) {
+		local event = GSEventController.GetNextEvent();
+		if (event.GetEventType() != GSEvent.ET_ADMIN_PORT) continue;
+		local request = GSEventAdminPort.Convert(event).GetObject();
+		if (typeof request == "table" && "cmd" in request && IsReadOnly(request.cmd)) {
+			this.Answer(request);
+		} else {
+			this.queue.append(request);
+		}
 	}
 }
 
