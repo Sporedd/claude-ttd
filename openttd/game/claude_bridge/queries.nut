@@ -1,0 +1,69 @@
+function CurrentDate() {
+	local date = GSDate.GetCurrentDate();
+	return { year = GSDate.GetYear(date), month = GSDate.GetMonth(date), day = GSDate.GetDayOfMonth(date) };
+}
+
+function Ping(args, state) {
+	return { tick = GSController.GetTick(), date = CurrentDate() };
+}
+
+function GetCompany(args, state) {
+	local company = RequireCompany(args);
+	local mode = GSCompanyMode(company);
+	return {
+		company = company,
+		name = GSCompany.GetName(company),
+		cash = GSCompany.GetBankBalance(company),
+		loan = GSCompany.GetLoanAmount(),
+		max_loan = GSCompany.GetMaxLoanAmount(),
+		loan_step = GSCompany.GetLoanInterval(),
+		income_this_quarter = GSCompany.GetQuarterlyIncome(company, GSCompany.CURRENT_QUARTER),
+		expenses_this_quarter = GSCompany.GetQuarterlyExpenses(company, GSCompany.CURRENT_QUARTER),
+		vehicles = GSVehicleList().Count(),
+		date = CurrentDate(),
+	};
+}
+
+function SetLoan(args, state) {
+	local company = RequireCompany(args);
+	local mode = GSCompanyMode(company);
+	if (!GSCompany.SetLoanAmount(args.amount)) {
+		Fail("loan_refused", "The loan must be a multiple of " + GSCompany.GetLoanInterval() + " up to " + GSCompany.GetMaxLoanAmount()
+			+ ", and lowering it needs the cash to repay: " + GSError.GetLastErrorString());
+	}
+	return GetCompany(args, state);
+}
+
+function ListTowns(args, state) {
+	local towns = GSTownList();
+	towns.Valuate(GSTown.GetPopulation);
+	towns.Sort(GSList.SORT_BY_VALUE, GSList.SORT_DESCENDING);
+	towns.KeepTop(args.limit);
+	return Collect(towns, function (town) {
+		return {
+			id = town,
+			name = GSTown.GetName(town),
+			population = GSTown.GetPopulation(town),
+			location = TilePoint(GSTown.GetLocation(town)),
+		};
+	});
+}
+
+function ListIndustries(args, state) {
+	return Collect(GSIndustryList(), function (industry) {
+		local industry_type = GSIndustry.GetIndustryType(industry);
+		return {
+			id = industry,
+			name = GSIndustry.GetName(industry),
+			location = TilePoint(GSIndustry.GetLocation(industry)),
+			produces = Collect(GSIndustryType.GetProducedCargo(industry_type), function (cargo) : (industry) {
+				return {
+					cargo = GSCargo.GetCargoLabel(cargo),
+					last_month_production = GSIndustry.GetLastMonthProduction(industry, cargo),
+					last_month_transported = GSIndustry.GetLastMonthTransported(industry, cargo),
+				};
+			}),
+			accepts = Collect(GSIndustryType.GetAcceptedCargo(industry_type), GSCargo.GetCargoLabel),
+		};
+	});
+}

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+scratchpad/
+
+/openttd/*
+!/openttd/openttd.cfg
+!/openttd/private.cfg
+!/openttd/game/
+!/openttd/ai/
+/openttd/game/*
+!/openttd/game/claude_bridge/
+!/openttd/game/library/
+/openttd/ai/*
+!/openttd/ai/claude_company/

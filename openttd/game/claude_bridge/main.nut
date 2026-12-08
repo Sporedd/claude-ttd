@@ -1,0 +1,89 @@
+import("pathfinder.road", "RoadPathFinder", 4);
+
+require("json.nut");
+require("support.nut");
+require("queries.nut");
+require("sites.nut");
+require("roadworks.nut");
+require("routes.nut");
+
+/* GSAdmin.Send drops a message whose JSON exceeds 1450 bytes. A chunk is sent as a JSON string
+ * inside an envelope, so every quote in it doubles in size. */
+const REPLY_CHUNK_LENGTH = 600;
+const SALE_CHECK_TICKS = 50;
+
+class ClaudeBridge extends GSController {
+	commands = null;
+	state = null;
+
+	constructor() {
+		this.state = { routes = [], next_route_id = 1, selling = [] };
+		this.commands = {
+			ping = Ping,
+			get_company = GetCompany,
+			set_loan = SetLoan,
+			list_towns = ListTowns,
+			list_industries = ListIndustries,
+			list_routes = ListRoutes,
+			connect_towns = ConnectTowns,
+			connect_industries = ConnectIndustries,
+			add_vehicles = AddVehicles,
+			remove_vehicles = RemoveVehicles,
+		};
+	}
+}
+
+function ClaudeBridge::Save() {
+	return this.state;
+}
+
+function ClaudeBridge::Load(version, data) {
+	this.state = data;
+}
+
+function ClaudeBridge::Start() {
+	local ticks_since_sale_check = 0;
+	while (true) {
+		while (GSEventController.IsEventWaiting()) {
+			local event = GSEventController.GetNextEvent();
+			if (event.GetEventType() != GSEvent.ET_ADMIN_PORT) continue;
+			this.Answer(GSEventAdminPort.Convert(event).GetObject());
+		}
+		if (++ticks_since_sale_check >= SALE_CHECK_TICKS) {
+			ticks_since_sale_check = 0;
+			SellParkedVehicles(this.state);
+		}
+		this.Sleep(1);
+	}
+}
+
+function ClaudeBridge::Answer(request) {
+	if (typeof request != "table" || !("id" in request) || !("cmd" in request)) {
+		GSLog.Warning("Ignored an admin port message without id and cmd");
+		return;
+	}
+	this.Reply(request.id, this.Run(request));
+}
+
+function ClaudeBridge::Run(request) {
+	if (!(request.cmd in this.commands)) {
+		return { ok = false, error = { code = "unknown_command", message = "Unknown command " + request.cmd } };
+	}
+	try {
+		return { ok = true, result = this.commands[request.cmd]("args" in request ? request.args : {}, this.state) };
+	} catch (failure) {
+		local error = typeof failure == "table" ? failure : { code = "script_error", message = failure.tostring() };
+		return { ok = false, error = error };
+	}
+}
+
+function ClaudeBridge::Reply(id, reply) {
+	local json = JsonEncode(reply);
+	local chunk_count = (json.len() + REPLY_CHUNK_LENGTH - 1) / REPLY_CHUNK_LENGTH;
+	for (local seq = 0; seq < chunk_count; seq++) {
+		local start = seq * REPLY_CHUNK_LENGTH;
+		local end = start + REPLY_CHUNK_LENGTH < json.len() ? start + REPLY_CHUNK_LENGTH : json.len();
+		local sent = GSAdmin.Send({ id = id, seq = seq, last = seq == chunk_count - 1, data = json.slice(start, end) });
+		if (!sent) GSLog.Error("Could not send chunk " + seq + " of reply " + id);
+	}
+}
