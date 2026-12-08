@@ -160,16 +160,25 @@ function TrainFits(train, platform_length) {
 	return GSVehicle.GetLength(train) <= platform_length * TILE_LENGTH_UNITS;
 }
 
-function BuyTrain(route) {
-	local train = RequireVehicle(GSVehicle.BuildVehicle(route.depot, route.locomotive), GSEngine.GetName(route.locomotive));
-	for (local count = 0; count < route.wagons && TrainFits(train, route.platform_length); count++) {
+function WagonCount(train) {
+	return GSVehicle.GetNumWagons(train) - 1;
+}
+
+function FitWagons(train, route) {
+	while (WagonCount(train) > route.wagons) GSVehicle.SellWagon(train, WagonCount(train));
+	while (WagonCount(train) < route.wagons && TrainFits(train, route.platform_length)) {
 		local wagon = RequireVehicle(GSVehicle.BuildVehicleWithRefit(route.depot, route.wagon, route.cargo), GSEngine.GetName(route.wagon));
-		if (!GSVehicle.MoveWagon(wagon, 0, train, GSVehicle.GetNumWagons(train) - 1)) {
+		if (!GSVehicle.MoveWagon(wagon, 0, train, WagonCount(train))) {
 			GSVehicle.SellVehicle(wagon);
 			Fail("build_failed", "Could not attach a wagon to the train: " + GSError.GetLastErrorString());
 		}
 	}
-	if (!TrainFits(train, route.platform_length)) GSVehicle.SellWagon(train, GSVehicle.GetNumWagons(train) - 1);
+	if (!TrainFits(train, route.platform_length)) GSVehicle.SellWagon(train, WagonCount(train));
+}
+
+function BuyTrain(route) {
+	local train = RequireVehicle(GSVehicle.BuildVehicle(route.depot, route.locomotive), GSEngine.GetName(route.locomotive));
+	FitWagons(train, route);
 	GSOrder.AppendOrder(train, route.source_station, GSOrder.OF_NON_STOP_INTERMEDIATE | GSOrder.OF_FULL_LOAD_ANY);
 	GSOrder.AppendOrder(train, route.destination_station, GSOrder.OF_NON_STOP_INTERMEDIATE);
 	GSVehicle.StartStopVehicle(train);
@@ -228,7 +237,7 @@ function ConnectIndustriesByRail(args, state) {
 	try {
 		BuildRailWorks(plan);
 		local train = BuyTrain(route);
-		summary.wagons <- GSVehicle.GetNumWagons(train) - 1;
+		summary.wagons <- WagonCount(train);
 	} catch (failure) {
 		if (typeof failure == "table") failure.message += ". Money spent before the failure: " + costs.GetCosts();
 		throw failure;
@@ -239,4 +248,42 @@ function ConnectIndustriesByRail(args, state) {
 	summary.spent <- costs.GetCosts();
 	summary.cash <- GSCompany.GetBankBalance(company);
 	return summary;
+}
+
+function SetWagons(args, state) {
+	local company = RequireCompany(args);
+	local mode = GSCompanyMode(company);
+	local route = FindRoute(state, args.route);
+	if (route.kind != "train") Fail("not_a_train_line", "Route " + route.id + " is a " + route.kind + " route");
+	local trains = RouteVehicles(route);
+	if (trains.IsEmpty()) Fail("no_train", "Route " + route.id + " has no train");
+	local train = trains.Begin();
+	route.wagons <- args.wagons;
+	foreach (resize in state.resizing) {
+		if (resize.route == route.id) return { route = route.id, wagons = args.wagons, status = "already going to the depot" };
+	}
+	if (!GSVehicle.IsStoppedInDepot(train) && !GSVehicle.SendVehicleToDepot(train)) {
+		Fail("depot_unreachable", "The train cannot go to its depot: " + GSError.GetLastErrorString());
+	}
+	state.resizing.append({ company = company, route = route.id, train = train });
+	return { route = route.id, wagons = args.wagons, wagons_now = WagonCount(train), status = "going to the depot; the wagons change there and the train restarts" };
+}
+
+function ResizeParkedTrains(state) {
+	local waiting = [];
+	foreach (resize in state.resizing) {
+		local mode = GSCompanyMode(resize.company);
+		if (!GSVehicle.IsValidVehicle(resize.train)) continue;
+		if (!GSVehicle.IsStoppedInDepot(resize.train)) {
+			waiting.append(resize);
+			continue;
+		}
+		try {
+			FitWagons(resize.train, FindRoute(state, resize.route));
+		} catch (failure) {
+			GSLog.Error("Resizing train " + resize.train + " failed: " + (typeof failure == "table" ? failure.message : failure));
+		}
+		GSVehicle.StartStopVehicle(resize.train);
+	}
+	state.resizing = waiting;
 }

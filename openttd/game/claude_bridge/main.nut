@@ -19,7 +19,7 @@ class ClaudeBridge extends GSController {
 	state = null;
 
 	constructor() {
-		this.state = { routes = [], next_route_id = 1, selling = [] };
+		this.state = { routes = [], next_route_id = 1, selling = [], resizing = [] };
 		this.commands = {
 			ping = Ping,
 			get_company = GetCompany,
@@ -30,6 +30,7 @@ class ClaudeBridge extends GSController {
 			connect_towns = ConnectTowns,
 			connect_industries = ConnectIndustries,
 			connect_industries_by_rail = ConnectIndustriesByRail,
+			set_wagons = SetWagons,
 			add_vehicles = AddVehicles,
 			remove_vehicles = RemoveVehicles,
 		};
@@ -42,6 +43,7 @@ function ClaudeBridge::Save() {
 
 function ClaudeBridge::Load(version, data) {
 	this.state = data;
+	if (!("resizing" in this.state)) this.state.resizing <- [];
 }
 
 function ClaudeBridge::Start() {
@@ -55,6 +57,7 @@ function ClaudeBridge::Start() {
 		if (++ticks_since_sale_check >= SALE_CHECK_TICKS) {
 			ticks_since_sale_check = 0;
 			SellParkedVehicles(this.state);
+			ResizeParkedTrains(this.state);
 		}
 		this.Sleep(1);
 	}

@@ -76,7 +76,10 @@ export const registerTools = (server: McpServer, game: Game): void => {
 
   server.registerTool(
     "list_industries",
-    { description: "Industries with id, name, tile location, the cargo each produced and had transported last month, and the cargo each accepts." },
+    {
+      description:
+        "Industries with id, name, tile location, the cargo each accepts, and per produced cargo last month's production, tons transported and percent_transported. A cargo with a high percent_transported is already served, by this company or another; a new line there competes for the same cargo, so prefer cargo with a low percentage.",
+    },
     () => answer(() => game.request("list_industries")),
   );
 
@@ -136,6 +139,19 @@ export const registerTools = (server: McpServer, game: Game): void => {
       },
     },
     (args) => answer(() => game.request("connect_industries_by_rail", args)),
+  );
+
+  server.registerTool(
+    "set_wagons",
+    {
+      description:
+        "Change how many wagons the train of a train line pulls. The train drives to its depot, gets the new length there and starts again. The platform still caps the length.",
+      inputSchema: {
+        route: z.number().int().describe("Train route id from list_routes"),
+        wagons: z.number().int().min(1).max(14).describe("New number of wagons"),
+      },
+    },
+    (args) => answer(() => game.request("set_wagons", args)),
   );
 
   server.registerTool(

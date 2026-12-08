@@ -169,7 +169,7 @@ function ConnectIndustries(args, state) {
 function DescribeRoute(route) {
 	local station = GSStation.GetStationID(route.source_station);
 	local vehicles = RouteVehicles(route);
-	return {
+	local described = {
 		id = route.id,
 		kind = route.kind,
 		name = route.name,
@@ -180,6 +180,8 @@ function DescribeRoute(route) {
 		waiting_at_source = GSStation.GetCargoWaiting(station, route.cargo),
 		rating_at_source = GSStation.HasCargoRating(station, route.cargo) ? GSStation.GetCargoRating(station, route.cargo) : null,
 	};
+	if (route.kind == "train" && !vehicles.IsEmpty()) described.wagons <- WagonCount(vehicles.Begin());
+	return described;
 }
 
 function ListRoutes(args, state) {

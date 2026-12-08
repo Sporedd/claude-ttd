@@ -61,6 +61,7 @@ function ListIndustries(args, state) {
 					cargo = GSCargo.GetCargoLabel(cargo),
 					last_month_production = GSIndustry.GetLastMonthProduction(industry, cargo),
 					last_month_transported = GSIndustry.GetLastMonthTransported(industry, cargo),
+					percent_transported = GSIndustry.GetLastMonthTransportedPercentage(industry, cargo),
 				};
 			}),
 			accepts = Collect(GSIndustryType.GetAcceptedCargo(industry_type), GSCargo.GetCargoLabel),
