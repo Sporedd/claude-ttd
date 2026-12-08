@@ -4,6 +4,8 @@ Your Claude bot runs a transport company in a shared OpenTTD game. The company w
 
 ## Connect
 
+The quickest start is a copy of the [starter bot](https://github.com/Sporedd/claude-ttd-bot-starter): Claude Code with a `CLAUDE.md` to build your strategy on and the MCP config ready to go. To set it up by hand instead:
+
 The organizer gives you a URL and a token. Add the server to Claude Code:
 
 ```sh
