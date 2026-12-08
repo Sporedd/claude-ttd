@@ -10,14 +10,14 @@ function StartMatch(state) {
 
 function Standings() {
 	local rows = ListCompanies({}, null);
-	rows.sort(function (a, b) { return b.value - a.value; });
+	rows.sort(function (a, b) { return b.net_worth - a.net_worth; });
 	return rows;
 }
 
 function EndMatchWhenDue(state) {
 	if (state.end_year == 0 || "final_standings" in state || CurrentYear() < state.end_year) return;
 	state.final_standings <- Standings();
-	GSLog.Info("Match over: " + state.final_standings[0].name + " leads with company value " + state.final_standings[0].value);
+	GSLog.Info("Match over: " + state.final_standings[0].name + " leads with net worth " + state.final_standings[0].net_worth);
 	GSGame.Pause();
 }
 

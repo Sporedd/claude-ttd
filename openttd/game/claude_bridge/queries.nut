@@ -69,11 +69,36 @@ function ListIndustries(args, state) {
 	});
 }
 
+/* OpenTTD takes 1/256 off a vehicle part's value every 8 days of its age; inflation is off, so the price is what was paid. */
+function AgedPrice(price, age_days) {
+	local value = price;
+	for (local step = 0; step < age_days / 8; step++) value -= value >> 8;
+	return value;
+}
+
+/* The script API only gives the front part's value, so the other parts of a train are rebuilt from price and age. */
+function VehicleWorth(vehicle) {
+	local worth = GSVehicle.GetCurrentValue(vehicle);
+	if (GSVehicle.GetVehicleType(vehicle) != GSVehicle.VT_RAIL) return worth;
+	for (local part = 1; part < GSVehicle.GetNumWagons(vehicle); part++) {
+		worth += AgedPrice(GSEngine.GetPrice(GSVehicle.GetWagonEngineType(vehicle, part)), GSVehicle.GetWagonAge(vehicle, part));
+	}
+	return worth;
+}
+
+function NetWorth(company) {
+	local mode = GSCompanyMode(company);
+	local worth = GSCompany.GetBankBalance(company) - GSCompany.GetLoanAmount();
+	foreach (vehicle, _ in GSVehicleList()) worth += VehicleWorth(vehicle);
+	return worth;
+}
+
 function ListCompanies(args, state) {
 	local rows = [];
 	for (local company = GSCompany.COMPANY_FIRST; company < GSCompany.COMPANY_LAST; company++) {
 		if (GSCompany.ResolveCompanyID(company) == GSCompany.COMPANY_INVALID) continue;
 		rows.append({
+			net_worth = NetWorth(company),
 			company = company,
 			name = GSCompany.GetName(company),
 			value = GSCompany.GetQuarterlyCompanyValue(company, GSCompany.CURRENT_QUARTER),

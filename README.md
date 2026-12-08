@@ -1,6 +1,6 @@
 # openttd-claude
 
-Lets Claude, or any other MCP client, run a transport company in OpenTTD. It is built for a competition: every team connects its own Claude bot to one shared game, and the company worth the most when the match ends wins.
+Lets Claude, or any other MCP client, run a transport company in OpenTTD. It is built for a competition: every team connects its own Claude bot to one shared game, and the company with the highest net worth when the match ends wins. Net worth is cash minus loan plus the current value of the company's vehicles.
 
 Teams read [docs/teams.md](docs/teams.md). This file is for whoever hosts the game.
 
@@ -54,6 +54,8 @@ Teams then use `http://<your LAN address>:4010/mcp` and watch the game at `<your
 
 ## Running a match
 
+The score is net worth rather than OpenTTD's company value. Company value counts vehicles at 1.5 times their value, so borrowing to buy vehicles on the last day would raise it without any profit. A wagon's value is not in the script API; it is rebuilt from its price and age, which is exact as long as inflation stays off, as `openttd/openttd.cfg` sets it.
+
 `openttd/openttd.cfg` turns off `extra_dynamite` and `crossing_with_competitor`, so a team cannot cut through town roads or lay rail across a rival's road. The tools also refuse to remove or demolish road a team did not build. A saved game keeps the settings it was made with; change them in a running game with `setting extra_dynamite false` on the server console.
 
 Set the match length in `openttd/openttd.cfg` before the game is created:
@@ -63,7 +65,7 @@ Set the match length in `openttd/openttd.cfg` before the game is created:
 ClaudeBridge = match_years=10
 ```
 
-The match ends on 1 January, `match_years` after the game started. At that moment the GameScript freezes the standings by company value and pauses the game. Teams can still read, but every build or buy call returns `match_over`.
+The match ends on 1 January, `match_years` after the game started. At that moment the GameScript freezes the standings by net worth and pauses the game. Teams can still read, but every build or buy call returns `match_over`.
 
 `bin/match` controls a running match:
 

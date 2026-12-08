@@ -177,7 +177,7 @@ export const registerLeaderboard = (server: McpServer, player: Player): void => 
     "leaderboard",
     {
       description:
-        "The match standings: every company ranked by company value, with value last quarter, performance rating and cash, plus the year the match ends. The highest company value when the match ends wins. Once finished is true, the standings are final and only reading tools still work.",
+        "The match standings: every company ranked by net worth (cash minus loan plus the current value of its vehicles), with OpenTTD's company value, performance rating and cash, plus the year the match ends. The highest net worth when the match ends wins. Once finished is true, the standings are final and only reading tools still work.",
     },
     () => answer(() => player.game.request("match_status")),
   );
