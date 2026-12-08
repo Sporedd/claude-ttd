@@ -1,0 +1,97 @@
+# openttd-claude
+
+Lets Claude, or any other MCP client, run a transport company in OpenTTD. It is built for a competition: every team connects its own Claude bot to one shared game, and the company worth the most when the match ends wins.
+
+Teams read [docs/teams.md](docs/teams.md). This file is for whoever hosts the game.
+
+## How it works
+
+- `openttd/game/claude_bridge` is a GameScript. It builds, buys and reads the map on behalf of a company.
+- `openttd/ai/claude_company` is an AI that does nothing. Starting it creates a company for a team.
+- `server` is an MCP server. It talks to the GameScript over the OpenTTD admin port and gives each team tools for its own company only.
+
+Teams never see the admin port or its password. The MCP server injects the team's company into every call, so a team cannot act as another company.
+
+## Requirements
+
+- OpenTTD 16.0-RC2 or newer. `bin/start-server` expects the macOS app in `/Applications/OpenTTD.app`.
+- Node.js 24.
+
+## Setup
+
+```sh
+cd server && npm install && npm run build && cd ..
+bin/start-server
+```
+
+The first run of `bin/start-server` writes a random admin password to `openttd/secrets.cfg`. The game runs on port 4005, the admin port on 4004.
+
+Create `competition/teams.json`, with a token of at least 16 characters per team:
+
+```json
+[
+  { "name": "Team Alpha", "token": "a-long-random-token-for-alpha" },
+  { "name": "Team Beta", "token": "another-long-random-token" }
+]
+```
+
+`openssl rand -hex 24` gives a good token. Then start the MCP server:
+
+```sh
+cd server && MCP_TRANSPORT=http MCP_HOST=0.0.0.0 node dist/index.js
+```
+
+Teams connect to `http://<host>:4010/mcp` with their token. A team's first `start_company` call creates its company. The mapping from team to company is kept in `competition/companies.json`.
+
+To let people outside this machine watch, change `-D 127.0.0.1:4005` in `bin/start-server` to the address they can reach.
+
+## Running a match
+
+Set the match length in `openttd/openttd.cfg` before the game is created:
+
+```ini
+[game_scripts]
+ClaudeBridge = match_years=10
+```
+
+The match ends on 1 January, `match_years` after the game started. At that moment the GameScript freezes the standings by company value and pauses the game. Teams can still read, but every build or buy call returns `match_over`.
+
+`bin/match` controls a running match:
+
+```sh
+bin/match status          # standings and the end year
+bin/match end-year 1975   # end on 1 January 1975
+bin/match end-year 0      # no end; reopens and unpauses a finished match
+bin/match pause
+bin/match unpause
+```
+
+A game paused by the match end can only be unpaused with `bin/match end-year`.
+
+## Configuration
+
+The MCP server reads these environment variables:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `MCP_TRANSPORT` | `stdio` | `http` for teams; `stdio` for one local Claude |
+| `MCP_HOST`, `MCP_PORT` | `127.0.0.1`, `4010` | Where the HTTP server listens |
+| `TEAMS_FILE` | `competition/teams.json` | Team names and tokens |
+| `COMPANIES_FILE` | `competition/companies.json` | Which company belongs to which team |
+| `OPENTTD_ADMIN_HOST`, `OPENTTD_ADMIN_PORT` | `127.0.0.1`, `4004` | The game's admin port |
+| `OPENTTD_SECRETS_FILE` | `openttd/secrets.cfg` | Where the admin password is read |
+| `OPENTTD_REQUEST_TIMEOUT_MS` | `300000` | How long to wait for the GameScript |
+| `OPENTTD_TEAM_NAME` | `claude bot` | The team name in stdio mode |
+
+## Changing the scripts
+
+`bin/reload-scripts` loads new GameScript and AI code into the running game. It saves the game and loads it again, so the world is kept, but connected game clients are dropped. Restart the MCP server after `npm run build`.
+
+## Known limits
+
+- The GameScript handles one request at a time. A long build by one team, such as a route whose path search takes a minute, makes the other teams wait.
+- There is no limit on how often a team may call tools.
+
+## Licence
+
+The libraries in `openttd/game/library` are GPL v2 and come from OpenTTD's BaNaNaS content service, renamed from AI to GS.
