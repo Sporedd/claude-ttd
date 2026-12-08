@@ -118,6 +118,15 @@ function RequireIndustry(industry) {
 	return industry;
 }
 
+function RequireCargoFlow(source, destination, cargo, label) {
+	if (!GSIndustryType.GetProducedCargo(GSIndustry.GetIndustryType(source)).HasItem(cargo)) {
+		Fail("cargo_not_produced", GSIndustry.GetName(source) + " does not produce " + label);
+	}
+	if (!GSIndustryType.GetAcceptedCargo(GSIndustry.GetIndustryType(destination)).HasItem(cargo)) {
+		Fail("cargo_not_accepted", GSIndustry.GetName(destination) + " does not accept " + label);
+	}
+}
+
 function ConnectTowns(args, state) {
 	local company = RequireCompany(args);
 	local mode = GSCompanyMode(company);
@@ -144,12 +153,7 @@ function ConnectIndustries(args, state) {
 	local source = RequireIndustry(args.source);
 	local destination = RequireIndustry(args.destination);
 	local cargo = CargoByLabel(args.cargo);
-	if (!GSIndustryType.GetProducedCargo(GSIndustry.GetIndustryType(source)).HasItem(cargo)) {
-		Fail("cargo_not_produced", GSIndustry.GetName(source) + " does not produce " + args.cargo);
-	}
-	if (!GSIndustryType.GetAcceptedCargo(GSIndustry.GetIndustryType(destination)).HasItem(cargo)) {
-		Fail("cargo_not_accepted", GSIndustry.GetName(destination) + " does not accept " + args.cargo);
-	}
+	RequireCargoFlow(source, destination, cargo, args.cargo);
 	local vehicle_type = GSRoad.GetRoadVehicleTypeForCargo(cargo);
 	local summary = OpenRoute(state, args, company, {
 		kind = "truck",
@@ -189,6 +193,7 @@ function AddVehicles(args, state) {
 	local company = RequireCompany(args);
 	local mode = GSCompanyMode(company);
 	local route = FindRoute(state, args.route);
+	if (route.kind == "train") Fail("single_track", "Train lines are single track without signals, so a second train would crash into the first");
 	local running = RouteVehicles(route);
 	local engine = running.IsEmpty() ? BestRoadEngine(route.cargo) : GSVehicle.GetEngineType(running.Begin());
 	local price = GSEngine.GetPrice(engine) * args.count;

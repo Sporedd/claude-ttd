@@ -1,4 +1,5 @@
 import("pathfinder.road", "RoadPathFinder", 4);
+import("pathfinder.rail", "RailPathFinder", 1);
 
 require("json.nut");
 require("support.nut");
@@ -6,6 +7,7 @@ require("queries.nut");
 require("sites.nut");
 require("roadworks.nut");
 require("routes.nut");
+require("railworks.nut");
 
 /* GSAdmin.Send drops a message whose JSON exceeds 1450 bytes. A chunk is sent as a JSON string
  * inside an envelope, so every quote in it doubles in size. */
@@ -27,6 +29,7 @@ class ClaudeBridge extends GSController {
 			list_routes = ListRoutes,
 			connect_towns = ConnectTowns,
 			connect_industries = ConnectIndustries,
+			connect_industries_by_rail = ConnectIndustriesByRail,
 			add_vehicles = AddVehicles,
 			remove_vehicles = RemoveVehicles,
 		};

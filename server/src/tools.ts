@@ -116,6 +116,29 @@ export const registerTools = (server: McpServer, game: Game): void => {
   );
 
   server.registerTool(
+    "connect_industries_by_rail",
+    {
+      description:
+        "Build a train line that carries one cargo between two industries: a one-platform end station at each, single track between them, a depot behind the source platform, and one train with the chosen number of wagons. One train per line, because the track has no signals. Fails before spending when the estimate exceeds the cash. Use dry_run to get the estimate only.",
+      inputSchema: {
+        source: z.number().int().describe("Id of the producing industry from list_industries"),
+        destination: z.number().int().describe("Id of the accepting industry from list_industries"),
+        cargo: z.string().length(4).describe("Cargo label such as COAL, as shown by list_industries"),
+        platform_length: z.number().int().min(2).max(7).default(4).describe("Platform length in tiles. It caps the train length: about two wagons per tile"),
+        wagons: z
+          .number()
+          .int()
+          .min(1)
+          .max(14)
+          .default(4)
+          .describe("Wagons on the train, cut to what fits the platform. The train waits at the source until every wagon is full, so size it to the monthly production from list_industries"),
+        dry_run: routeOptions.dry_run,
+      },
+    },
+    (args) => answer(() => game.request("connect_industries_by_rail", args)),
+  );
+
+  server.registerTool(
     "add_vehicles",
     {
       description: "Buy more vehicles for a route. They copy the orders of the vehicles already on it.",

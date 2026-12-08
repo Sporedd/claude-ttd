@@ -1,0 +1,1 @@
+Changed for use in a GameScript: the library base class and the AI* API classes are renamed to their GS* names. No other changes.
