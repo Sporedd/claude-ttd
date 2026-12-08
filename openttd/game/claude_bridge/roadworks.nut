@@ -1,5 +1,5 @@
-const PATHFINDER_STEP = 2000;
-const PATHFINDER_MAX_STEPS = 200;
+const PATHFINDER_STEP = 500;
+const PATHFINDER_MAX_STEPS = 800;
 const BLOCKED_RETRIES = 20;
 const BLOCKED_WAIT_TICKS = 20;
 
@@ -18,6 +18,7 @@ function FindRoadPath(from, to) {
 		local path = pathfinder.FindPath(PATHFINDER_STEP);
 		if (path == null) Fail("no_path", "No road route exists between " + PointText(from) + " and " + PointText(to));
 		if (path != false) return PathTiles(path);
+		GSController.Sleep(1);
 	}
 	Fail("path_search_too_long", "Gave up searching a road route between " + PointText(from) + " and " + PointText(to) + ". Pick places closer together");
 }
