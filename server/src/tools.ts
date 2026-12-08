@@ -16,7 +16,7 @@ const describeFailure = (error: unknown): string => {
   return error instanceof Error ? error.message : String(error);
 };
 
-const answer = async (work: () => Promise<unknown>): Promise<CallToolResult> => {
+export const answer = async (work: () => Promise<unknown>): Promise<CallToolResult> => {
   try {
     return { content: [{ type: "text", text: JSON.stringify(await work()) }] };
   } catch (error) {
@@ -24,7 +24,7 @@ const answer = async (work: () => Promise<unknown>): Promise<CallToolResult> => 
   }
 };
 
-const asCompany = (player: Player, cmd: string, args: Record<string, unknown> = {}): Promise<unknown> => {
+export const asCompany = (player: Player, cmd: string, args: Record<string, unknown> = {}): Promise<unknown> => {
   const company = player.companies.companyOf(player.team);
   if (company === undefined) return Promise.reject(new BridgeError("no_company", "This team has no company yet. Call start_company first"));
   return player.game.request(cmd, { ...args, company });

@@ -8,6 +8,7 @@ require("sites.nut");
 require("roadworks.nut");
 require("routes.nut");
 require("railworks.nut");
+require("lowlevel.nut");
 
 /* GSAdmin.Send drops a message whose JSON exceeds 1450 bytes. A chunk is sent as a JSON string
  * inside an envelope, so every quote in it doubles in size. */
@@ -33,6 +34,24 @@ class ClaudeBridge extends GSController {
 			connect_industries = ConnectIndustries,
 			connect_industries_by_rail = ConnectIndustriesByRail,
 			set_wagons = SetWagons,
+			inspect_area = InspectArea,
+			list_engines = ListEngines,
+			list_vehicles = ListVehicles,
+			build_road = BuildRoadLine,
+			remove_road = RemoveRoadLine,
+			build_rail = BuildRailTiles,
+			build_bridge_or_tunnel = BuildBridgeOrTunnel,
+			build_rail_station = BuildRailStationAt,
+			build_road_stop = BuildRoadStopAt,
+			build_depot = BuildDepotAt,
+			build_signal = BuildSignalAt,
+			demolish = DemolishAt,
+			buy_vehicle = BuyVehicleAt,
+			attach_wagon = AttachWagon,
+			set_orders = SetOrders,
+			set_running = StartVehicle,
+			clone_vehicle = CloneVehicleAt,
+			sell_vehicle = SellVehicleWhenParked,
 			add_vehicles = AddVehicles,
 			remove_vehicles = RemoveVehicles,
 		};

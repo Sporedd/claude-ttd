@@ -6,6 +6,7 @@ import { loadConfig } from "./config.js";
 import { createGame } from "./game.js";
 import { serveHttp } from "./http.js";
 import { loadTeams } from "./teams.js";
+import { registerBuildTools } from "./buildTools.js";
 import { registerLeaderboard, registerTools } from "./tools.js";
 
 const config = loadConfig(process.env);
@@ -17,6 +18,7 @@ const serverFor = (team: string): McpServer => {
   const player = { team, game, companies };
   registerTools(server, player);
   registerLeaderboard(server, player);
+  registerBuildTools(server, player);
   return server;
 };
 
