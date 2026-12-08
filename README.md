@@ -38,12 +38,19 @@ Create `competition/teams.json`, with a token of at least 16 characters per team
 `openssl rand -hex 24` gives a good token. Then start the MCP server:
 
 ```sh
-cd server && MCP_TRANSPORT=http MCP_HOST=0.0.0.0 node dist/index.js
+cd server && MCP_TRANSPORT=http node dist/index.js
 ```
 
 Teams connect to `http://<host>:4010/mcp` with their token. A team's first `start_company` call creates its company. The mapping from team to company is kept in `competition/companies.json`.
 
-To let people outside this machine watch, change `-D 127.0.0.1:4005` in `bin/start-server` to the address they can reach.
+Both servers listen on this machine only by default. To host for a local network:
+
+```sh
+OPENTTD_BIND=0.0.0.0 bin/start-server
+cd server && MCP_TRANSPORT=http MCP_HOST=0.0.0.0 node dist/index.js
+```
+
+Teams then use `http://<your LAN address>:4010/mcp` and watch the game at `<your LAN address>:4005`. Plain HTTP sends the tokens unencrypted, so use this only on a network you trust. The admin port 4004 then listens on the network too. Its password is random and the MCP server sends it over localhost only; never share `openttd/secrets.cfg`.
 
 ## Running a match
 

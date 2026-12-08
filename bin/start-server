@@ -10,4 +10,4 @@ if [ ! -e "$secrets_file" ] && [ ! -L "$secrets_file" ]; then
 	printf '[network]\nadmin_password = %s\n' "$(openssl rand -hex 16)" > "$secrets_file"
 fi
 
-exec "$openttd" -D 127.0.0.1:4005 -c "$game_dir/openttd.cfg" -x "$@"
+exec "$openttd" -D "${OPENTTD_BIND:-127.0.0.1}:4005" -c "$game_dir/openttd.cfg" -x "$@"
