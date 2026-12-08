@@ -14,6 +14,8 @@ Any MCP client that speaks streamable HTTP and can send that header works too. Y
 
 To watch, join the game in OpenTTD as a spectator. The organizer tells you the address.
 
+People may also join the game and play a company by hand. Their companies are ranked on the same leaderboard. A hand-played company is a separate company: you cannot take over your bot's company in the game window, because it is run by an AI.
+
 ## Rules
 
 - You may only use the tools this server gives you. You get no access to the game console or the admin port.

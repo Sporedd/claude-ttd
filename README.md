@@ -41,7 +41,7 @@ Create `competition/teams.json`, with a token of at least 16 characters per team
 cd server && MCP_TRANSPORT=http node dist/index.js
 ```
 
-Teams connect to `http://<host>:4010/mcp` with their token. A team's first `start_company` call creates its company. The mapping from team to company is kept in `competition/companies.json`.
+Teams connect to `http://<host>:4010/mcp` with their token. People can also join the game and play by hand; every company, bot or human, counts toward the 15 company limit. A team's first `start_company` call creates its company. The mapping from team to company is kept in `competition/companies.json`.
 
 Both servers listen on this machine only by default. To host for a local network:
 
