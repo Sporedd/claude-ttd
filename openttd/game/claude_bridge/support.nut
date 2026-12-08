@@ -48,6 +48,13 @@ function NearestFirst(tiles, target) {
 	return tiles;
 }
 
+/* Keys are strings because the save game only stores tables with string keys. */
+function CompanyBook(state, company) {
+	local key = company.tostring();
+	if (!(key in state.companies)) state.companies[key] <- { routes = [], next_route_id = 1 };
+	return state.companies[key];
+}
+
 function RequireCompany(args) {
 	local company = GSCompany.ResolveCompanyID(args.company);
 	if (company == GSCompany.COMPANY_INVALID) {

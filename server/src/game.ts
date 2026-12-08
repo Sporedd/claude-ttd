@@ -40,7 +40,7 @@ export const createGame = (config: Config): Game => {
   };
 
   return {
-    request: async (cmd, args = {}) => (await connected()).bridge.request(cmd, { company: config.company, ...args }),
+    request: async (cmd, args = {}) => (await connected()).bridge.request(cmd, args),
     rcon: async (command) => (await connected()).admin.rcon(command),
   };
 };

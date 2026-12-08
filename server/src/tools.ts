@@ -1,12 +1,15 @@
-import { setTimeout as delay } from "node:timers/promises";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { BridgeError } from "./bridge.js";
+import type { Companies } from "./companies.js";
 import type { Game } from "./game.js";
 
-const COMPANY_START_POLLS = 20;
-const COMPANY_START_POLL_MS = 500;
+export interface Player {
+  team: string;
+  game: Game;
+  companies: Companies;
+}
 
 const describeFailure = (error: unknown): string => {
   if (error instanceof BridgeError) return `${error.code}: ${error.message}`;
@@ -21,28 +24,15 @@ const answer = async (work: () => Promise<unknown>): Promise<CallToolResult> => 
   }
 };
 
-const findCompany = async (game: Game): Promise<unknown> => {
-  try {
-    return await game.request("get_company");
-  } catch (error) {
-    if (error instanceof BridgeError && error.code === "no_company") return undefined;
-    throw error;
-  }
+const asCompany = (player: Player, cmd: string, args: Record<string, unknown> = {}): Promise<unknown> => {
+  const company = player.companies.companyOf(player.team);
+  if (company === undefined) return Promise.reject(new BridgeError("no_company", "This team has no company yet. Call start_company first"));
+  return player.game.request(cmd, { ...args, company });
 };
 
-const waitForCompany = async (game: Game, pollsLeft: number): Promise<unknown> => {
-  const company = await findCompany(game);
-  if (company !== undefined) return company;
-  if (pollsLeft === 0) throw new Error("The company did not appear. Is the ClaudeCompany AI installed in openttd/ai?");
-  await delay(COMPANY_START_POLL_MS);
-  return waitForCompany(game, pollsLeft - 1);
-};
-
-const startCompany = async (game: Game): Promise<unknown> => {
-  const existing = await findCompany(game);
-  if (existing !== undefined) return existing;
-  await game.rcon("start_ai ClaudeCompany");
-  return waitForCompany(game, COMPANY_START_POLLS);
+const startCompany = async (player: Player): Promise<unknown> => {
+  await player.companies.start(player.team);
+  return asCompany(player, "get_company");
 };
 
 const vehicleCount = z.number().int().min(1).max(20).describe("How many vehicles");
@@ -52,17 +42,17 @@ const routeOptions = {
   dry_run: z.boolean().default(false).describe("Only plan and estimate the cost; build nothing"),
 };
 
-export const registerTools = (server: McpServer, game: Game): void => {
+export const registerTools = (server: McpServer, player: Player): void => {
   server.registerTool(
     "start_company",
-    { description: "Create the company this server controls, or return it when it already exists. Call this first in a new game." },
-    () => answer(() => startCompany(game)),
+    { description: "Create this team's company, named after the team, or return it when it already exists. Call this first." },
+    () => answer(() => startCompany(player)),
   );
 
   server.registerTool(
     "get_company",
     { description: "Cash, loan, income and expenses this quarter, vehicle count and the game date of the controlled company." },
-    () => answer(() => game.request("get_company")),
+    () => answer(() => asCompany(player, "get_company")),
   );
 
   server.registerTool(
@@ -71,7 +61,7 @@ export const registerTools = (server: McpServer, game: Game): void => {
       description: "Towns with id, name, population and tile location, largest first.",
       inputSchema: { limit: z.number().int().min(1).max(200).default(30).describe("How many towns to return") },
     },
-    ({ limit }) => answer(() => game.request("list_towns", { limit })),
+    ({ limit }) => answer(() => player.game.request("list_towns", { limit })),
   );
 
   server.registerTool(
@@ -80,13 +70,13 @@ export const registerTools = (server: McpServer, game: Game): void => {
       description:
         "Industries with id, name, tile location, the cargo each accepts, and per produced cargo last month's production, tons transported and percent_transported. A cargo with a high percent_transported is already served, by this company or another; a new line there competes for the same cargo, so prefer cargo with a low percentage.",
     },
-    () => answer(() => game.request("list_industries")),
+    () => answer(() => player.game.request("list_industries")),
   );
 
   server.registerTool(
     "list_routes",
     { description: "Routes built by this company with vehicle count, profit this year and last year, and cargo waiting and rating at the source stop." },
-    () => answer(() => game.request("list_routes")),
+    () => answer(() => asCompany(player, "list_routes")),
   );
 
   server.registerTool(
@@ -100,7 +90,7 @@ export const registerTools = (server: McpServer, game: Game): void => {
         ...routeOptions,
       },
     },
-    (args) => answer(() => game.request("connect_towns", args)),
+    (args) => answer(() => asCompany(player, "connect_towns", args)),
   );
 
   server.registerTool(
@@ -115,7 +105,7 @@ export const registerTools = (server: McpServer, game: Game): void => {
         ...routeOptions,
       },
     },
-    (args) => answer(() => game.request("connect_industries", args)),
+    (args) => answer(() => asCompany(player, "connect_industries", args)),
   );
 
   server.registerTool(
@@ -138,7 +128,7 @@ export const registerTools = (server: McpServer, game: Game): void => {
         dry_run: routeOptions.dry_run,
       },
     },
-    (args) => answer(() => game.request("connect_industries_by_rail", args)),
+    (args) => answer(() => asCompany(player, "connect_industries_by_rail", args)),
   );
 
   server.registerTool(
@@ -151,7 +141,7 @@ export const registerTools = (server: McpServer, game: Game): void => {
         wagons: z.number().int().min(1).max(14).describe("New number of wagons"),
       },
     },
-    (args) => answer(() => game.request("set_wagons", args)),
+    (args) => answer(() => asCompany(player, "set_wagons", args)),
   );
 
   server.registerTool(
@@ -160,7 +150,7 @@ export const registerTools = (server: McpServer, game: Game): void => {
       description: "Buy more vehicles for a route. They copy the orders of the vehicles already on it.",
       inputSchema: { route: z.number().int().describe("Route id from list_routes"), count: vehicleCount },
     },
-    (args) => answer(() => game.request("add_vehicles", args)),
+    (args) => answer(() => asCompany(player, "add_vehicles", args)),
   );
 
   server.registerTool(
@@ -169,7 +159,7 @@ export const registerTools = (server: McpServer, game: Game): void => {
       description: "Send vehicles of a route to the depot. They are sold once they arrive there.",
       inputSchema: { route: z.number().int().describe("Route id from list_routes"), count: vehicleCount },
     },
-    (args) => answer(() => game.request("remove_vehicles", args)),
+    (args) => answer(() => asCompany(player, "remove_vehicles", args)),
   );
 
   server.registerTool(
@@ -178,6 +168,14 @@ export const registerTools = (server: McpServer, game: Game): void => {
       description: "Set the company loan to an amount. It must be a multiple of loan_step and at most max_loan, both shown by get_company.",
       inputSchema: { amount: z.number().int().min(0).describe("New total loan") },
     },
-    (args) => answer(() => game.request("set_loan", args)),
+    (args) => answer(() => asCompany(player, "set_loan", args)),
+  );
+};
+
+export const registerLeaderboard = (server: McpServer, player: Player): void => {
+  server.registerTool(
+    "leaderboard",
+    { description: "Every company in the game with its name, company value this quarter and last quarter, performance rating last quarter and cash. The competition is won on company value." },
+    () => answer(() => player.game.request("list_companies")),
   );
 };

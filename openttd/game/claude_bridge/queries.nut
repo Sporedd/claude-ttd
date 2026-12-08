@@ -68,3 +68,25 @@ function ListIndustries(args, state) {
 		};
 	});
 }
+
+function ListCompanies(args, state) {
+	local rows = [];
+	for (local company = GSCompany.COMPANY_FIRST; company < GSCompany.COMPANY_LAST; company++) {
+		if (GSCompany.ResolveCompanyID(company) == GSCompany.COMPANY_INVALID) continue;
+		rows.append({
+			company = company,
+			name = GSCompany.GetName(company),
+			value = GSCompany.GetQuarterlyCompanyValue(company, GSCompany.CURRENT_QUARTER),
+			value_last_quarter = GSCompany.GetQuarterlyCompanyValue(company, GSCompany.CURRENT_QUARTER + 1),
+			performance_last_quarter = GSCompany.GetQuarterlyPerformanceRating(company, GSCompany.CURRENT_QUARTER + 1),
+			cash = GSCompany.GetBankBalance(company),
+		});
+	}
+	return rows;
+}
+
+function NameCompany(args, state) {
+	local mode = GSCompanyMode(RequireCompany(args));
+	if (!GSCompany.SetName(args.name)) Fail("name_refused", "OpenTTD refused the company name: " + GSError.GetLastErrorString());
+	return { company = args.company, name = args.name };
+}

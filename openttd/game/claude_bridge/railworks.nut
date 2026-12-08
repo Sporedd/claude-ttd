@@ -188,6 +188,7 @@ function BuyTrain(route) {
 function ConnectIndustriesByRail(args, state) {
 	local company = RequireCompany(args);
 	local mode = GSCompanyMode(company);
+	local book = CompanyBook(state, company);
 	local source = RequireIndustry(args.source);
 	local destination = RequireIndustry(args.destination);
 	local cargo = CargoByLabel(args.cargo);
@@ -221,7 +222,7 @@ function ConnectIndustriesByRail(args, state) {
 		Fail("insufficient_funds", "The line costs about " + estimate + " and the company has " + cash + ". Raise the loan with set_loan or pick industries closer together");
 	}
 	local route = {
-		id = state.next_route_id,
+		id = book.next_route_id,
 		kind = "train",
 		name = summary.name,
 		cargo = cargo,
@@ -242,8 +243,8 @@ function ConnectIndustriesByRail(args, state) {
 		if (typeof failure == "table") failure.message += ". Money spent before the failure: " + costs.GetCosts();
 		throw failure;
 	}
-	state.next_route_id++;
-	state.routes.append(route);
+	book.next_route_id++;
+	book.routes.append(route);
 	summary.route <- route.id;
 	summary.spent <- costs.GetCosts();
 	summary.cash <- GSCompany.GetBankBalance(company);
@@ -253,7 +254,7 @@ function ConnectIndustriesByRail(args, state) {
 function SetWagons(args, state) {
 	local company = RequireCompany(args);
 	local mode = GSCompanyMode(company);
-	local route = FindRoute(state, args.route);
+	local route = FindRoute(CompanyBook(state, company), args.route);
 	if (route.kind != "train") Fail("not_a_train_line", "Route " + route.id + " is a " + route.kind + " route");
 	local trains = RouteVehicles(route);
 	if (trains.IsEmpty()) Fail("no_train", "Route " + route.id + " has no train");
@@ -279,7 +280,7 @@ function ResizeParkedTrains(state) {
 			continue;
 		}
 		try {
-			FitWagons(resize.train, FindRoute(state, resize.route));
+			FitWagons(resize.train, FindRoute(CompanyBook(state, resize.company), resize.route));
 		} catch (failure) {
 			GSLog.Error("Resizing train " + resize.train + " failed: " + (typeof failure == "table" ? failure.message : failure));
 		}

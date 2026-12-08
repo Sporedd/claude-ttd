@@ -32,8 +32,8 @@ function RouteVehicles(route) {
 	return GSVehicleList_Station(GSStation.GetStationID(route.source_station));
 }
 
-function FindRoute(state, id) {
-	foreach (route in state.routes) {
+function FindRoute(book, id) {
+	foreach (route in book.routes) {
 		if (route.id == id) return route;
 	}
 	Fail("unknown_route", "No route has id " + id + ". list_routes shows the routes");
@@ -62,7 +62,7 @@ function BuyRouteVehicles(route, count) {
 	}
 }
 
-function OpenRoute(state, args, company, draft) {
+function OpenRoute(book, args, company, draft) {
 	local plan = PlanRoute(draft.source, draft.destination);
 	local engine = BestRoadEngine(draft.cargo);
 	local estimate = EstimateRouteWorks(plan, draft.vehicle_type) + GSEngine.GetPrice(engine) * args.vehicles;
@@ -84,7 +84,7 @@ function OpenRoute(state, args, company, draft) {
 		Fail("insufficient_funds", "The route costs about " + estimate + " and the company has " + cash + ". Raise the loan with set_loan or pick places closer together");
 	}
 	local route = {
-		id = state.next_route_id,
+		id = book.next_route_id,
 		kind = draft.kind,
 		name = draft.name,
 		cargo = draft.cargo,
@@ -100,8 +100,8 @@ function OpenRoute(state, args, company, draft) {
 		if (typeof failure == "table") failure.message += ". Money spent before the failure: " + costs.GetCosts();
 		throw failure;
 	}
-	state.next_route_id++;
-	state.routes.append(route);
+	book.next_route_id++;
+	book.routes.append(route);
 	summary.route <- route.id;
 	summary.spent <- costs.GetCosts();
 	summary.cash <- GSCompany.GetBankBalance(company);
@@ -135,7 +135,7 @@ function ConnectTowns(args, state) {
 	local town_b = RequireTown(args.town_b);
 	if (town_a == town_b) Fail("same_town", "A route needs two different towns");
 	/* Squirrel runs "return f()" as a tail call, which releases the company mode local before f runs. */
-	local summary = OpenRoute(state, args, company, {
+	local summary = OpenRoute(CompanyBook(state, company), args, company, {
 		kind = "bus",
 		name = GSTown.GetName(town_a) + " - " + GSTown.GetName(town_b),
 		cargo = PassengerCargo(),
@@ -155,7 +155,7 @@ function ConnectIndustries(args, state) {
 	local cargo = CargoByLabel(args.cargo);
 	RequireCargoFlow(source, destination, cargo, args.cargo);
 	local vehicle_type = GSRoad.GetRoadVehicleTypeForCargo(cargo);
-	local summary = OpenRoute(state, args, company, {
+	local summary = OpenRoute(CompanyBook(state, company), args, company, {
 		kind = "truck",
 		name = GSIndustry.GetName(source) + " - " + GSIndustry.GetName(destination),
 		cargo = cargo,
@@ -185,16 +185,17 @@ function DescribeRoute(route) {
 }
 
 function ListRoutes(args, state) {
-	local mode = GSCompanyMode(RequireCompany(args));
+	local company = RequireCompany(args);
+	local mode = GSCompanyMode(company);
 	local rows = [];
-	foreach (route in state.routes) rows.append(DescribeRoute(route));
+	foreach (route in CompanyBook(state, company).routes) rows.append(DescribeRoute(route));
 	return rows;
 }
 
 function AddVehicles(args, state) {
 	local company = RequireCompany(args);
 	local mode = GSCompanyMode(company);
-	local route = FindRoute(state, args.route);
+	local route = FindRoute(CompanyBook(state, company), args.route);
 	if (route.kind == "train") Fail("single_track", "Train lines are single track without signals, so a second train would crash into the first");
 	local running = RouteVehicles(route);
 	local engine = running.IsEmpty() ? BestRoadEngine(route.cargo) : GSVehicle.GetEngineType(running.Begin());
@@ -216,7 +217,7 @@ function IsBeingSold(state, vehicle) {
 function RemoveVehicles(args, state) {
 	local company = RequireCompany(args);
 	local mode = GSCompanyMode(company);
-	local route = FindRoute(state, args.route);
+	local route = FindRoute(CompanyBook(state, company), args.route);
 	local running = RouteVehicles(route);
 	local sent = 0;
 	for (local vehicle = running.Begin(); !running.IsEnd() && sent < args.count; vehicle = running.Next()) {

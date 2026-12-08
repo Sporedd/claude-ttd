@@ -19,10 +19,12 @@ class ClaudeBridge extends GSController {
 	state = null;
 
 	constructor() {
-		this.state = { routes = [], next_route_id = 1, selling = [], resizing = [] };
+		this.state = { companies = {}, selling = [], resizing = [] };
 		this.commands = {
 			ping = Ping,
 			get_company = GetCompany,
+			list_companies = ListCompanies,
+			name_company = NameCompany,
 			set_loan = SetLoan,
 			list_towns = ListTowns,
 			list_industries = ListIndustries,
@@ -44,6 +46,13 @@ function ClaudeBridge::Save() {
 function ClaudeBridge::Load(version, data) {
 	this.state = data;
 	if (!("resizing" in this.state)) this.state.resizing <- [];
+	if ("routes" in this.state) {
+		local companies = {};
+		companies["0"] <- { routes = this.state.routes, next_route_id = this.state.next_route_id };
+		this.state.companies <- companies;
+		delete this.state.routes;
+		delete this.state.next_route_id;
+	}
 }
 
 function ClaudeBridge::Start() {

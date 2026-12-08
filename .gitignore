@@ -12,3 +12,4 @@ scratchpad/
 !/openttd/game/library/
 /openttd/ai/*
 !/openttd/ai/claude_company/
+competition/
