@@ -60,6 +60,9 @@ function RequireCompany(args) {
 	if (company == GSCompany.COMPANY_INVALID) {
 		Fail("no_company", "Company " + args.company + " does not exist. Call start_company first.");
 	}
+	if ("team" in args && GSCompany.GetName(company) != args.team) {
+		Fail("company_lost", "Your company no longer exists: it went bankrupt, or a new game started. Call start_company for a new one.");
+	}
 	return company;
 }
 
@@ -67,4 +70,5 @@ function RequireCompany(args) {
 function Yield(ticks) {
 	GSController.Sleep(ticks);
 	::BRIDGE.ServeReads();
+	EndMatchWhenDue(::BRIDGE.state);
 }

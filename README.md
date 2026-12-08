@@ -91,6 +91,9 @@ The MCP server reads these environment variables:
 
 - The GameScript builds for one team at a time. While a long route is planned, read-only tools for other teams still answer at once, but their builds wait.
 - There is no limit on how often a team may call tools.
+- A request that times out on the MCP side still runs in the game once its turn comes. A team that retries a timed-out build can pay for it twice.
+- Run only one MCP server per game. Two servers keep separate copies of `competition/companies.json`.
+- Normal game rules allow some harm to rivals, such as removing a town road another team's buses use. Check the company and road settings in `openttd/openttd.cfg` before a match.
 
 ## Licence
 

@@ -82,17 +82,17 @@ function ClaudeBridge::Load(version, data) {
 function ClaudeBridge::Start() {
 	StartMatch(this.state);
 	::BRIDGE <- this;
-	local ticks_since_sale_check = 0;
+	local last_sale_check = GSController.GetTick();
 	while (true) {
 		this.ServeReads();
-		while (this.queue.len() > 0) this.Answer(this.queue.remove(0));
-		if (++ticks_since_sale_check >= SALE_CHECK_TICKS) {
-			ticks_since_sale_check = 0;
+		if (this.queue.len() > 0) this.Answer(this.queue.remove(0));
+		EndMatchWhenDue(this.state);
+		if (GSController.GetTick() - last_sale_check >= SALE_CHECK_TICKS) {
+			last_sale_check = GSController.GetTick();
 			SellParkedVehicles(this.state);
 			ResizeParkedTrains(this.state);
-			EndMatchWhenDue(this.state);
 		}
-		this.Sleep(1);
+		if (this.queue.len() == 0) this.Sleep(1);
 	}
 }
 

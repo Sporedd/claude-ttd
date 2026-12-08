@@ -86,7 +86,9 @@ function ListCompanies(args, state) {
 }
 
 function NameCompany(args, state) {
-	local mode = GSCompanyMode(RequireCompany(args));
+	local company = RequireCompany(args);
+	local mode = GSCompanyMode(company);
 	if (!GSCompany.SetName(args.name)) Fail("name_refused", "OpenTTD refused the company name: " + GSError.GetLastErrorString());
+	state.companies[company.tostring()] <- { routes = [], next_route_id = 1 };
 	return { company = args.company, name = args.name };
 }

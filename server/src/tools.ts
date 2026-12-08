@@ -27,7 +27,7 @@ export const answer = async (work: () => Promise<unknown>): Promise<CallToolResu
 export const asCompany = (player: Player, cmd: string, args: Record<string, unknown> = {}): Promise<unknown> => {
   const company = player.companies.companyOf(player.team);
   if (company === undefined) return Promise.reject(new BridgeError("no_company", "This team has no company yet. Call start_company first"));
-  return player.game.request(cmd, { ...args, company });
+  return player.game.request(cmd, { ...args, company, team: player.team });
 };
 
 const startCompany = async (player: Player): Promise<unknown> => {
