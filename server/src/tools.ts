@@ -175,7 +175,10 @@ export const registerTools = (server: McpServer, player: Player): void => {
 export const registerLeaderboard = (server: McpServer, player: Player): void => {
   server.registerTool(
     "leaderboard",
-    { description: "Every company in the game with its name, company value this quarter and last quarter, performance rating last quarter and cash. The competition is won on company value." },
-    () => answer(() => player.game.request("list_companies")),
+    {
+      description:
+        "The match standings: every company ranked by company value, with value last quarter, performance rating and cash, plus the year the match ends. The highest company value when the match ends wins. Once finished is true, the standings are final and only reading tools still work.",
+    },
+    () => answer(() => player.game.request("match_status")),
   );
 };

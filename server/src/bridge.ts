@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 
 export class BridgeError extends Error {
@@ -35,7 +36,6 @@ const replySchema = z.union([
 
 export const createBridge = (link: GameScriptLink, timeoutMs: number): Bridge => {
   const pending = new Map<string, PendingRequest>();
-  let sent = 0;
 
   const settle = (id: string): PendingRequest | undefined => {
     const request = pending.get(id);
@@ -68,8 +68,7 @@ export const createBridge = (link: GameScriptLink, timeoutMs: number): Bridge =>
   return {
     request: (cmd, args) =>
       new Promise((resolve, reject) => {
-        sent += 1;
-        const id = `${Date.now().toString(36)}-${sent}`;
+        const id = randomUUID();
         const timer = setTimeout(() => {
           settle(id)?.reject(
             new BridgeError("timeout", `No reply to ${cmd} within ${timeoutMs} ms. Is the ClaudeBridge game script running?`),

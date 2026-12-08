@@ -9,6 +9,7 @@ require("roadworks.nut");
 require("routes.nut");
 require("railworks.nut");
 require("lowlevel.nut");
+require("match.nut");
 
 /* GSAdmin.Send drops a message whose JSON exceeds 1450 bytes. A chunk is sent as a JSON string
  * inside an envelope, so every quote in it doubles in size. */
@@ -25,6 +26,8 @@ class ClaudeBridge extends GSController {
 			ping = Ping,
 			get_company = GetCompany,
 			list_companies = ListCompanies,
+			match_status = MatchStatus,
+			set_end_year = SetEndYear,
 			name_company = NameCompany,
 			set_loan = SetLoan,
 			list_towns = ListTowns,
@@ -75,6 +78,7 @@ function ClaudeBridge::Load(version, data) {
 }
 
 function ClaudeBridge::Start() {
+	StartMatch(this.state);
 	local ticks_since_sale_check = 0;
 	while (true) {
 		while (GSEventController.IsEventWaiting()) {
@@ -86,6 +90,7 @@ function ClaudeBridge::Start() {
 			ticks_since_sale_check = 0;
 			SellParkedVehicles(this.state);
 			ResizeParkedTrains(this.state);
+			EndMatchWhenDue(this.state);
 		}
 		this.Sleep(1);
 	}
@@ -102,6 +107,9 @@ function ClaudeBridge::Answer(request) {
 function ClaudeBridge::Run(request) {
 	if (!(request.cmd in this.commands)) {
 		return { ok = false, error = { code = "unknown_command", message = "Unknown command " + request.cmd } };
+	}
+	if ("final_standings" in this.state && !IsAllowedAfterMatch(request.cmd)) {
+		return { ok = false, error = { code = "match_over", message = "The match is over; only reading is allowed. match_status shows the final standings" } };
 	}
 	try {
 		return { ok = true, result = this.commands[request.cmd]("args" in request ? request.args : {}, this.state) };

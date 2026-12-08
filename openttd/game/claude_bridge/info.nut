@@ -7,6 +7,17 @@ class ClaudeBridgeInfo extends GSInfo {
 	function CreateInstance() { return "ClaudeBridge"; }
 	function GetShortName()   { return "CLBR"; }
 	function GetAPIVersion()  { return "16"; }
+
+	function GetSettings() {
+		AddSetting({
+			name = "match_years",
+			description = "Years until the match ends, the scores are frozen and the game pauses (0: no end)",
+			min_value = 0,
+			max_value = 100,
+			default_value = 0,
+			flags = CONFIG_NONE,
+		});
+	}
 }
 
 RegisterGS(ClaudeBridgeInfo());
