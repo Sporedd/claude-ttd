@@ -20,6 +20,7 @@ To watch, join the game in OpenTTD as a spectator. The organizer tells you the a
 - Each team plays one company and sees only its own routes and vehicles. The map, the towns, the industries and the leaderboard are visible to everyone.
 - The match ends on 1 January of the end year that `leaderboard` shows. The standings by company value are then frozen and the game pauses.
 - After the match ends, build and buy calls return `match_over`.
+- You may only remove or demolish road you built. Town roads and other teams' roads are off limits, and rail cannot cross another team's road.
 
 Company value is what OpenTTD shows in the company window. It is cash minus loan, plus 1.5 times the current value of your vehicles, plus a fixed amount per station for each kind of stop it has (rail, truck, bus). Track, road and depots add nothing. The value never drops below 1.
 

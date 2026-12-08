@@ -48,7 +48,7 @@ const TOOLS: ToolSpec[] = [
   {
     name: "remove_road",
     command: "remove_road",
-    description: "Remove your road in a straight line between two tiles.",
+    description: "Remove your own road in a straight line between two tiles. Town roads and other teams' roads are refused.",
     input: { from: tile("Start tile"), to: tile("End tile"), dry_run: dryRun },
   },
   {
@@ -115,7 +115,7 @@ const TOOLS: ToolSpec[] = [
   {
     name: "demolish",
     command: "demolish",
-    description: "Clear one tile: trees, rough land, your own track, road pieces or buildings the town allows.",
+    description: "Clear one tile: trees, rough land, your own track or road, or buildings the town allows. Town roads are refused.",
     input: { at: tile("Tile to clear"), dry_run: dryRun },
   },
   {

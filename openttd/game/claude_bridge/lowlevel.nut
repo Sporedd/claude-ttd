@@ -134,9 +134,23 @@ function BuildRoadLine(args, state) {
 	return result;
 }
 
+/* Town roads are shared by every team, so a team may only remove road it built itself. */
+function RequireOwnRoad(args, tile) {
+	local company = RequireCompany(args);
+	if (GSRoad.HasRoadType(tile, GSRoad.ROADTYPE_ROAD) && GSTile.GetOwner(tile) != company) {
+		Fail("not_your_road", "The road at " + PointText(tile) + " belongs to a town or another company; you may only remove your own road");
+	}
+}
+
 function RemoveRoadLine(args, state) {
 	local from = PointTile(args.from);
 	local to = PointTile(args.to);
+	local dx = GSMap.GetTileX(to) - GSMap.GetTileX(from);
+	local dy = GSMap.GetTileY(to) - GSMap.GetTileY(from);
+	if (dx != 0 && dy != 0) Fail("bad_line", "from and to must lie on the same row or column");
+	local length = abs(dx + dy);
+	local step = length == 0 ? 0 : dx / length + dy / length * GSMap.GetMapSizeX();
+	for (local i = 0; i <= length; i++) RequireOwnRoad(args, from + step * i);
 	local result = Act(args, "remove road from " + PointText(from) + " to " + PointText(to), function () : (from, to) { return GSRoad.RemoveRoad(from, to); });
 	return result;
 }
@@ -222,6 +236,7 @@ function BuildSignalAt(args, state) {
 
 function DemolishAt(args, state) {
 	local tile = PointTile(args.at);
+	RequireOwnRoad(args, tile);
 	local result = Act(args, "demolish " + PointText(tile), function () : (tile) { return GSTile.DemolishTile(tile); });
 	return result;
 }

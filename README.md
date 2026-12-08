@@ -47,6 +47,8 @@ To let people outside this machine watch, change `-D 127.0.0.1:4005` in `bin/sta
 
 ## Running a match
 
+`openttd/openttd.cfg` turns off `extra_dynamite` and `crossing_with_competitor`, so a team cannot cut through town roads or lay rail across a rival's road. The tools also refuse to remove or demolish road a team did not build. A saved game keeps the settings it was made with; change them in a running game with `setting extra_dynamite false` on the server console.
+
 Set the match length in `openttd/openttd.cfg` before the game is created:
 
 ```ini
@@ -93,7 +95,6 @@ The MCP server reads these environment variables:
 - There is no limit on how often a team may call tools.
 - A request that times out on the MCP side still runs in the game once its turn comes. A team that retries a timed-out build can pay for it twice.
 - Run only one MCP server per game. Two servers keep separate copies of `competition/companies.json`.
-- Normal game rules allow some harm to rivals, such as removing a town road another team's buses use. Check the company and road settings in `openttd/openttd.cfg` before a match.
 
 ## Licence
 
